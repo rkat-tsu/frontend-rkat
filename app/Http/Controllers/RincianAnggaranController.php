@@ -51,6 +51,12 @@ class RincianAnggaranController extends Controller
             ->paginate($perPage)->onEachSide(0)
             ->withQueryString();
 
+        // Permintaan pagination dari UI SBO dapat mengambil data saja tanpa
+        // merender ulang halaman Inertia atau mengubah URL browser.
+        if ($request->expectsJson()) {
+            return response()->json($items);
+        }
+
         // Mengambil huruf pertama unik dari kode_anggaran sebagai kelompok filter
         $kelompoks = RincianAnggaran::query()
             ->whereNotNull('kode_anggaran', 'and')

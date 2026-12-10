@@ -24,7 +24,7 @@ export default function Index({ users, filters = {}, units = [] }) {
         router.get(
             route('user.index'),
             { q, unit, per_page: pp, sort_by: sb, sort_direction: sd },
-            { only: ['users'], preserveState: true, preserveScroll: true, replace: true }
+            { only: ['users'], preserveState: true, preserveUrl: true, preserveScroll: true, replace: true }
         );
     };
 
@@ -335,6 +335,7 @@ export default function Index({ users, filters = {}, units = [] }) {
                                                 only={['users']}
                                                 preserveScroll
                                                 preserveState
+                                                preserveUrl
                                                 className={`px-3 py-1 text-sm border rounded-md transition-colors ${
                                                     link.active
                                                         ? 'bg-blue-600 text-white border-blue-600'

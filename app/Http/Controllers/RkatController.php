@@ -406,9 +406,12 @@ class RkatController extends Controller
 
         $user = Auth::user();
         abort_unless($user->isAdmin() || $user->isApprover() || (int) $user->id_user === (int) $rkatHeader->diajukan_oleh || (int) $user->id_unit === (int) $rkatHeader->id_unit, 403);
-        abort_unless(Storage::disk('local')->exists($document['path']), 404);
 
-        return Storage::disk('local')->download($document['path'], $document['name'] ?? basename($document['path']));
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($document['path']), 404);
+
+        return $disk->download($document['path'], $document['name'] ?? basename($document['path']));
     }
 
     private function hasSupportingDocuments(Request $request): bool

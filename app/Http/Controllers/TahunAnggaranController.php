@@ -45,6 +45,7 @@ class TahunAnggaranController extends Controller
                 'search' => $request->search ?? '',
                 'sort_by' => $sortBy,
                 'sort_direction' => $sortDirection,
+                'per_page' => $perPage === 10000 ? 'all' : (string) $perPage,
             ],
         ]);
     }

@@ -24,7 +24,9 @@ class RkatRabItemController extends Controller
             ->with([
                 'unit:id_unit,kode_unit,nama_unit',
                 'tahun_obj:id_tahun,tahun_anggaran,status_rkat',
-                'rkatDetails:id_rkat_detail,id_header,judul_kegiatan,deskripsi_kegiatan,jadwal_pelaksanaan_mulai,jadwal_pelaksanaan_akhir,anggaran',
+                'rkatDetails:id_rkat_detail,id_header,id_iku,id_ikk,judul_kegiatan,deskripsi_kegiatan,jadwal_pelaksanaan_mulai,jadwal_pelaksanaan_akhir,anggaran,dokumen_pendukung',
+                'rkatDetails.iku:id_iku,nama_iku',
+                'rkatDetails.ikk:id_ikk,nama_ikk',
                 'pencairanDanas:id_pencairan,id_header,status_pencairan,nama_pencairan',
                 'pencairanDanas.lpj:id_lpj,id_pencairan,status_lpj'
             ])

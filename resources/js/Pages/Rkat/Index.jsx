@@ -75,7 +75,7 @@ export default function Index({ auth, rkats, filters, tahunAnggarans, units = []
         router.get(
             route('daftar-ajuan.index'),
             { search: newSearch, tahun: newTahun, bulan: newBulan, status: newStatus, unit_id: newUnitId, per_page: newPerPage, sort_by: newSortBy, sort_direction: newSortDirection },
-            { only: ['rkats'], preserveState: true, preserveScroll: true, replace: true }
+            { only: ['rkats'], preserveState: true, preserveUrl: true, preserveScroll: true, replace: true }
         );
     };
 
@@ -149,6 +149,7 @@ export default function Index({ auth, rkats, filters, tahunAnggarans, units = []
             return {
                 'No': (rkats.from || 1) + index,
                 'No. Dokumen': item.nomor_dokumen || '-',
+                'Judul Kegiatan': [...new Set(details.map(detail => detail.judul_kegiatan || detail.deskripsi_kegiatan).filter(Boolean))].join('; ') || '-',
                 'Unit Kerja': item.unit?.nama_unit || '-',
                 'IKU': namaIkus || '-',
                 'IKK': namaIkks || '-',
@@ -619,6 +620,7 @@ export default function Index({ auth, rkats, filters, tahunAnggarans, units = []
                                             only={['rkats']}
                                             preserveScroll
                                             preserveState
+                                            preserveUrl
                                             className={`px-3 py-1 text-sm border rounded-md transition-colors ${link.active
                                                 ? 'bg-teal-600 text-white border-teal-600'
                                                 : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600'

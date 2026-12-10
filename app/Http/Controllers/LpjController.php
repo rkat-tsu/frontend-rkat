@@ -6,6 +6,7 @@ use App\Models\Lpj;
 use App\Support\DatabaseErrorMessage;
 use App\Models\LpjItem;
 use App\Models\PencairanDana;
+use App\Models\PencairanDanaItem;
 use App\Models\RkatHeader;
 use App\Models\TahunAnggaran;
 use App\Models\Unit;
@@ -103,6 +104,9 @@ class LpjController extends Controller
             });
         }
 
+        // Gunakan filter yang persis sama untuk ringkasan dan daftar LPJ.
+        $statsQuery = clone $query;
+
         // Sorting
         $sortBy = $request->input('sort_by', 'created_at');
         $sortDirection = $request->input('sort_direction', 'desc');
@@ -138,19 +142,8 @@ class LpjController extends Controller
             return $lpj;
         });
 
-        // Statistical Summaries
-        $baseStatsQuery = Lpj::query();
-        if ($user->peran !== 'Admin' && !$user->isApprover()) {
-            $baseStatsQuery->where(function ($q) use ($user) {
-                $q->whereHas('rkatHeader', function ($rq) use ($user) {
-                    $rq->where('id_unit', $user->id_unit);
-                })->orWhereHas('pencairanDana.rkatHeader', function ($pq) use ($user) {
-                    $pq->where('id_unit', $user->id_unit);
-                });
-            });
-        }
-
-        $lpjStats = $baseStatsQuery->selectRaw("
+        // Statistical Summaries mengikuti filter yang sedang aktif.
+        $lpjStats = $statsQuery->reorder()->selectRaw("
             COUNT(*) as total_lpj,
             COALESCE(SUM(total_pencairan), 0) as total_pencairan,
             COALESCE(SUM(total_realisasi), 0) as total_realisasi,
@@ -302,7 +295,7 @@ class LpjController extends Controller
         $totalRealisasi = 0;
 
         foreach ($request->items as $itemData) {
-            $pencairanItem = \App\Models\PencairanDanaItem::findOrFail($itemData['id_pencairan_item']);
+            $pencairanItem = PencairanDanaItem::findOrFail($itemData['id_pencairan_item']);
             $subTotalPencairan = (float) $pencairanItem->sub_total_pencairan;
             $subTotalRealisasi = (float) $itemData['volume_realisasi'] * (float) $itemData['harga_satuan_realisasi'];
 
@@ -331,7 +324,7 @@ class LpjController extends Controller
         ]);
 
         foreach ($request->items as $itemData) {
-            $pencairanItem = \App\Models\PencairanDanaItem::findOrFail($itemData['id_pencairan_item']);
+            $pencairanItem = PencairanDanaItem::findOrFail($itemData['id_pencairan_item']);
             $subTotalRealisasi = (float) $itemData['volume_realisasi'] * (float) $itemData['harga_satuan_realisasi'];
             $selisih = (float) $pencairanItem->sub_total_pencairan - $subTotalRealisasi;
 
@@ -405,7 +398,7 @@ class LpjController extends Controller
         $totalRealisasi = 0;
 
         foreach ($request->items as $itemData) {
-            $pencairanItem = \App\Models\PencairanDanaItem::findOrFail($itemData['id_pencairan_item']);
+            $pencairanItem = PencairanDanaItem::findOrFail($itemData['id_pencairan_item']);
             $subTotalPencairan = (float) $pencairanItem->sub_total_pencairan;
             $subTotalRealisasi = (float) $itemData['volume_realisasi'] * (float) $itemData['harga_satuan_realisasi'];
 
@@ -431,7 +424,7 @@ class LpjController extends Controller
         $lpj->items()->delete();
 
         foreach ($request->items as $itemData) {
-            $pencairanItem = \App\Models\PencairanDanaItem::findOrFail($itemData['id_pencairan_item']);
+            $pencairanItem = PencairanDanaItem::findOrFail($itemData['id_pencairan_item']);
             $subTotalRealisasi = (float) $itemData['volume_realisasi'] * (float) $itemData['harga_satuan_realisasi'];
             $selisih = (float) $pencairanItem->sub_total_pencairan - $subTotalRealisasi;
 

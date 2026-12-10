@@ -56,7 +56,7 @@ export default function Index({ auth, rkats = { data: [] }, filters = {}, tahunA
         router.get(
             route('rkat.index'),
             { search: newSearch, tahun: newTahun, unit_id: newUnitId, status: newStatus, per_page: newPerPage, sort_by: newSortBy, sort_direction: newSortDirection },
-            { only: ['rkats'], preserveState: true, replace: true, preserveScroll: true }
+            { only: ['rkats'], preserveState: true, preserveUrl: true, replace: true, preserveScroll: true }
         );
     };
 
@@ -86,6 +86,18 @@ export default function Index({ auth, rkats = { data: [] }, filters = {}, tahunA
             const details = item.rkat_details || item.rkatDetails || [];
             const firstDetail = details[0];
             const namaKegiatan = firstDetail?.judul_kegiatan || firstDetail?.deskripsi_kegiatan || item.nomor_dokumen;
+            const namaIkus = [...new Set(details.map((detail) => detail.iku?.nama_iku).filter(Boolean))].join('; ');
+            const namaIkks = [...new Set(details.map((detail) => detail.ikk?.nama_ikk).filter(Boolean))].join('; ');
+            const dokumenPendukung = details.flatMap((detail) => {
+                let documents = detail.dokumen_pendukung || [];
+                if (typeof documents === 'string') {
+                    try { documents = JSON.parse(documents); } catch { documents = documents.split(',').map((value) => value.trim()); }
+                }
+                if (!Array.isArray(documents)) return [];
+                return documents
+                    .map((document) => typeof document === 'string' ? document : document?.type === 'link' ? document.url : null)
+                    .filter((url) => typeof url === 'string' && /^https?:\/\//i.test(url));
+            });
             const calculatedAnggaran = Number(item.total_anggaran) > 0
                 ? Number(item.total_anggaran)
                 : details.reduce((acc, d) => acc + (parseFloat(d.anggaran) || 0), 0);
@@ -107,11 +119,14 @@ export default function Index({ auth, rkats = { data: [] }, filters = {}, tahunA
                 'No. Dokumen': item.nomor_dokumen || '-',
                 'Unit': item.unit?.nama_unit || '-',
                 'Tahun': item.tahun_anggaran || '-',
+                'IKU': namaIkus || '-',
+                'IKK': namaIkks || '-',
                 'Tanggal Pelaksanaan': tglPelak,
                 'Anggaran (Rp)': calculatedAnggaran,
                 'Status RKA': item.status_persetujuan || '-',
                 'Status Pencairan': pencairan?.status_pencairan || '-',
-                'Status LPJ': lpj?.status_lpj || '-'
+                'Status LPJ': lpj?.status_lpj || '-',
+                'Link Dokumen Pendukung': [...new Set(dokumenPendukung)].join('\n') || '-'
             };
         });
 
@@ -408,15 +423,18 @@ export default function Index({ auth, rkats = { data: [] }, filters = {}, tahunA
                         </div>
 
                         {/* PAGINATION */}
-                        {rkats?.links && rkats.links.length > 3 && (
-                            <div className="mt-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                        <div className="mt-6 flex flex-col md:flex-row justify-between items-center gap-4">
                                 <div className="flex flex-col sm:flex-row items-center gap-4">
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm text-gray-500 dark:text-gray-400">Tampilkan</span>
                                         <div className="w-20">
                                             <CustomSelect
                                                 value={perPage}
-                                                onChange={(e) => setPerPage(e.target.value)}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    setPerPage(value);
+                                                    applyFilters(searchTerm, tahun, unitId, status, value, sortBy, sortDirection);
+                                                }}
                                                 options={[
                                                     { value: '10', label: '10' },
                                                     { value: '15', label: '15' },
@@ -434,8 +452,9 @@ export default function Index({ auth, rkats = { data: [] }, filters = {}, tahunA
                                     </div>
                                 </div>
 
-                                <div className="flex flex-wrap gap-2">
-                                    {rkats.links.map((link, k) => (
+                                {rkats?.links && rkats.links.length > 3 && (
+                                    <div className="flex flex-wrap gap-2">
+                                        {rkats.links.map((link, k) => (
                                         link.url ? (
                                             <Link
                                                 key={k}
@@ -443,6 +462,7 @@ export default function Index({ auth, rkats = { data: [] }, filters = {}, tahunA
                                                 only={['rkats']}
                                                 preserveState
                                                 preserveScroll
+                                                preserveUrl
                                                 className={`px-3 py-1 text-sm border rounded-md transition-colors ${link.active
                                                     ? 'bg-indigo-600 text-white border-indigo-600'
                                                     : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600'
@@ -456,10 +476,10 @@ export default function Index({ auth, rkats = { data: [] }, filters = {}, tahunA
                                                 dangerouslySetInnerHTML={{ __html: link.label }}
                                             />
                                         )
-                                    ))}
-                                </div>
-                            </div>
-                        )}
+                                        ))}
+                                    </div>
+                                )}
+                        </div>
 
                     </div>
                 </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Head, Link, useForm, router } from '@inertiajs/react';
+import { Head, useForm, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import ActionButton, { ActionGroup } from '@/Components/ActionButton';
 import { Edit2, Trash2, Search, Plus, Save, ArrowUp, ArrowDown, ArrowUpDown, Loader2, X } from 'lucide-react';
@@ -14,6 +14,7 @@ import FieldTooltipError from '@/Components/FieldTooltipError';
 import { useResizableTable } from '@/hooks/useResizableTable';
 
 export default function Index({ auth, items = {}, filters = {}, kelompoks = [], flash = {} }) {
+    const [pageItems, setPageItems] = useState(items);
     const [searchTerm, setSearchTerm] = useState(filters?.search || '');
     const [kelompokFilter, setKelompokFilter] = useState(filters?.kelompok || '');
     const [perPage, setPerPage] = useState(filters?.per_page || '15');
@@ -22,19 +23,27 @@ export default function Index({ auth, items = {}, filters = {}, kelompoks = [], 
     const [isSearching, setIsSearching] = useState(false);
     const { tableRef } = useResizableTable('admin_sbo');
 
-    const applyFilters = (newSearch, newKelompok, newPerPage, newSortBy = sortBy, newSortDirection = sortDirection) => {
+    useEffect(() => setPageItems(items), [items]);
+
+    const loadItems = async (params) => {
         setIsSearching(true);
-        router.get(
-            route('sbo.index'),
-            { search: newSearch, kelompok: newKelompok, per_page: newPerPage, sort_by: newSortBy, sort_direction: newSortDirection },
-            { 
-                only: ['items'],
-                preserveState: true, 
-                preserveScroll: true, 
-                replace: true,
-                onFinish: () => setIsSearching(false)
-            }
-        );
+        try {
+            const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== '' && value != null));
+            const response = await fetch(`${route('sbo.index')}?${query.toString()}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (!response.ok) throw new Error('Gagal mengambil data SBO.');
+            setPageItems(await response.json());
+        } catch (error) {
+            toast.error(error.message || 'Gagal mengambil data SBO.');
+        } finally {
+            setIsSearching(false);
+        }
+    };
+
+    const applyFilters = (newSearch, newKelompok, newPerPage, newSortBy = sortBy, newSortDirection = sortDirection) => {
+        loadItems({ search: newSearch, kelompok: newKelompok, per_page: newPerPage, sort_by: newSortBy, sort_direction: newSortDirection, page: 1 });
     };
 
     const handleSort = (field) => {
@@ -104,7 +113,7 @@ export default function Index({ auth, items = {}, filters = {}, kelompoks = [], 
     });
 
     // Data dari server
-    const filtered = items.data || [];
+    const filtered = pageItems.data || [];
 
     // Helper untuk Format Rupiah
     const formatRupiah = (number) => {
@@ -400,7 +409,7 @@ export default function Index({ auth, items = {}, filters = {}, kelompoks = [], 
                         </div>
 
                         {/* Pagination */}
-                        {items.links && (
+                        {pageItems.links && (
                             <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <div className="flex flex-col sm:flex-row items-center gap-4">
                                     <div className="flex items-center gap-2">
@@ -422,18 +431,20 @@ export default function Index({ auth, items = {}, filters = {}, kelompoks = [], 
                                         </div>
                                     </div>
                                     <p className="text-sm text-gray-600 dark:text-gray-400">
-                                        Menampilkan <span className="font-medium">{items.from || 0}</span> sampai <span className="font-medium">{items.to || 0}</span> dari <span className="font-medium">{items.total || 0}</span> item
+                                        Menampilkan <span className="font-medium">{pageItems.from || 0}</span> sampai <span className="font-medium">{pageItems.to || 0}</span> dari <span className="font-medium">{pageItems.total || 0}</span> item
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
-                                    {items.links.map((link, k) => (
+                                    {pageItems.links.map((link, k) => (
                                         link.url ? (
-                                            <Link
+                                            <button
                                                 key={k}
-                                                href={link.url}
-                                                only={[ 'items' ]}
-                                                preserveState
-                                                preserveScroll
+                                                type="button"
+                                                onClick={() => {
+                                                    const target = new URL(link.url, window.location.origin);
+                                                    loadItems({ search: searchTerm, kelompok: kelompokFilter, per_page: perPage, sort_by: sortBy, sort_direction: sortDirection, page: target.searchParams.get('page') || 1 });
+                                                }}
+                                                disabled={isSearching}
                                                 className={`px-3 py-1 text-sm border rounded-md transition-colors ${link.active
                                                     ? 'bg-yellow-500 text-white border-yellow-500'
                                                     : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600'

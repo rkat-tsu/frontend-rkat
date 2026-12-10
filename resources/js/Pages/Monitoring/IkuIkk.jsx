@@ -23,7 +23,12 @@ export default function IkuIkk({
     const { isAdmin } = usePermission();
     
     const handleYearChange = (e) => {
-        router.get('/monitoring/iku-ikk', { tahun: e.target.value }, { preserveState: true });
+        router.get('/monitoring/iku-ikk', { tahun: e.target.value }, {
+            only: ['data', 'selectedYear', 'stats'],
+            preserveState: true,
+            preserveScroll: true,
+            preserveUrl: true,
+        });
     };
 
     const formatRupiah = (num = 0) =>

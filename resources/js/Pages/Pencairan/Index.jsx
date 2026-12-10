@@ -327,7 +327,7 @@ function IndexContent({ auth, pencairans, filters, tahunAnggarans, units = [], f
         router.get(
             route('pencairan.index'),
             { search: newSearch, tahun: newTahun, bulan: newBulan, status: newStatus, unit_id: newUnitId, per_page: newPerPage, sort_by: newSortBy, sort_direction: newSortDirection },
-            { only: ['pencairans'], preserveState: true, preserveScroll: true, replace: true }
+            { only: ['pencairans'], preserveState: true, preserveUrl: true, preserveScroll: true, replace: true }
         );
     };
 
@@ -765,6 +765,7 @@ function IndexContent({ auth, pencairans, filters, tahunAnggarans, units = [], f
                                             only={['pencairans']}
                                             preserveScroll
                                             preserveState
+                                            preserveUrl
                                             className={`px-3 py-1 text-sm border rounded-md transition-colors ${
                                                 link.active
                                                     ? 'bg-teal-600 text-white border-teal-600'

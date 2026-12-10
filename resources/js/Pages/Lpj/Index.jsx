@@ -132,8 +132,8 @@ function IndexContent({ auth, lpjs, stats, availablePencairans = [], filters = {
             ...newFilters
         };
         router.get(route('lpj.index'), queryParams, {
-            only: ['lpjs'],
-            preserveState: true,
+            only: ['lpjs', 'stats'],
+            preserveState: true, preserveUrl: true,
             preserveScroll: true,
             replace: true,
         });
@@ -547,7 +547,7 @@ function IndexContent({ auth, lpjs, stats, availablePencairans = [], filters = {
                             <div className="w-36">
                                 <CustomSelect
                                     value={tahun}
-                                    onChange={(val) => { setTahun(val); handleFilterChange({ tahun: val }); }}
+                                    onChange={(e) => { const value = e.target.value; setTahun(value); handleFilterChange({ tahun: value }); }}
                                     options={[
                                         { value: '', label: 'Semua Tahun' },
                                         ...tahunAnggarans.map(t => ({ value: t.toString(), label: `Tahun ${t}` }))
@@ -560,7 +560,7 @@ function IndexContent({ auth, lpjs, stats, availablePencairans = [], filters = {
                             <div className="w-40">
                                 <CustomSelect
                                     value={status}
-                                    onChange={(val) => { setStatus(val); handleFilterChange({ status: val }); }}
+                                    onChange={(e) => { const value = e.target.value; setStatus(value); handleFilterChange({ status: value }); }}
                                     options={[
                                         { value: '', label: 'Semua Status' },
                                         { value: 'Draft', label: 'Draft' },
@@ -578,7 +578,7 @@ function IndexContent({ auth, lpjs, stats, availablePencairans = [], filters = {
                                 <div className="w-48">
                                     <CustomSelect
                                         value={unitId}
-                                        onChange={(val) => { setUnitId(val); handleFilterChange({ unit_id: val }); }}
+                                        onChange={(e) => { const value = e.target.value; setUnitId(value); handleFilterChange({ unit_id: value }); }}
                                         options={[
                                             { value: '', label: 'Semua Unit' },
                                             ...units.map(u => ({ value: u.id_unit.toString(), label: u.nama_unit }))
@@ -812,7 +812,7 @@ function IndexContent({ auth, lpjs, stats, availablePencairans = [], filters = {
                                         disabled={!link.url || link.active}
                                         onClick={() => link.url && router.get(link.url, {}, {
                                             only: ['lpjs'],
-                                            preserveState: true,
+                                            preserveState: true, preserveUrl: true,
                                             preserveScroll: true,
                                         })}
                                         dangerouslySetInnerHTML={{ __html: link.label }}

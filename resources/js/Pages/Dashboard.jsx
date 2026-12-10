@@ -70,7 +70,13 @@ export default function Dashboard({
         router.get(
             route('dashboard'),
             { tahun: selectedYear },
-            { preserveState: true, preserveScroll: true, replace: true }
+            {
+                only: ['tahunAnggaran', 'statusAnggaran', 'rawStatus', 'summary', 'grafikRkat', 'kegiatanTerdekat'],
+                preserveState: true,
+                preserveScroll: true,
+                preserveUrl: true,
+                replace: true,
+            }
         );
     };
 

@@ -22,12 +22,13 @@ export default function Index({ tahunAnggarans, filters = {} }) {
     const [search, setSearch] = useState(filters?.search || '');
     const [sortBy, setSortBy] = useState(filters?.sort_by || 'tahun_anggaran');
     const [sortDirection, setSortDirection] = useState(filters?.sort_direction || 'desc');
+    const [perPage, setPerPage] = useState(filters?.per_page || '10');
 
-    const applyFilters = (newSearch = search, newSortBy = sortBy, newSortDirection = sortDirection) => {
+    const applyFilters = (newSearch = search, newSortBy = sortBy, newSortDirection = sortDirection, newPerPage = perPage) => {
         router.get(
             route('tahun.index'),
-            { search: newSearch, sort_by: newSortBy, sort_direction: newSortDirection },
-            { only: ['tahunAnggarans'], preserveState: true, preserveScroll: true, replace: true }
+            { search: newSearch, sort_by: newSortBy, sort_direction: newSortDirection, per_page: newPerPage },
+            { only: ['tahunAnggarans'], preserveState: true, preserveUrl: true, preserveScroll: true, replace: true }
         );
     };
 
@@ -443,6 +444,30 @@ export default function Index({ tahunAnggarans, filters = {} }) {
                                 </tbody>
                             </table>
                         </div>
+
+                        {tahunAnggarans.links && (
+                            <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
+                                    <div className="flex items-center gap-2">
+                                        <span>Tampilkan</span>
+                                        <div className="w-20">
+                                            <CustomSelect
+                                                value={perPage}
+                                                onChange={(e) => { setPerPage(e.target.value); applyFilters(search, sortBy, sortDirection, e.target.value); }}
+                                                options={['10', '15', '25', '50', '100'].map((n) => ({ value: n, label: n }))}
+                                                className="h-8 text-xs py-1 px-2"
+                                            />
+                                        </div>
+                                    </div>
+                                    <span>Menampilkan {tahunAnggarans.from || 0}–{tahunAnggarans.to || 0} dari {tahunAnggarans.total || 0} tahun</span>
+                                </div>
+                                <div className="flex gap-2">
+                                    {tahunAnggarans.links.map((link, i) => link.url ? (
+                                        <Link key={i} href={link.url} only={['tahunAnggarans']} preserveState preserveScroll preserveUrl className={`px-3 py-1 text-sm border rounded-md transition-colors ${link.active ? 'bg-yellow-500 text-white border-yellow-500' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600'}`} dangerouslySetInnerHTML={{ __html: link.label }} />
+                                    ) : <span key={i} className="px-3 py-1 text-sm border rounded-md bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600" dangerouslySetInnerHTML={{ __html: link.label }} />)}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

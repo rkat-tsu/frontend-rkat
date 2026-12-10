@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import ActionButton, { ActionGroup } from '@/Components/ActionButton';
@@ -42,7 +42,7 @@ export default function Index({ auth, karyawans = {}, units = [], filters = {}, 
             },
             {
                 only: ['karyawans'],
-                preserveState: true,
+                preserveState: true, preserveUrl: true,
                 preserveScroll: true,
                 replace: true,
                 onFinish: () => setIsSearching(false)
@@ -998,6 +998,7 @@ export default function Index({ auth, karyawans = {}, units = [], filters = {}, 
                                             only={['karyawans']}
                                             preserveState
                                             preserveScroll
+                                            preserveUrl
                                             className={`px-3 py-1 text-sm border rounded-md transition-colors ${link.active
                                                 ? 'bg-teal-600 text-white border-teal-600'
                                                 : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600'

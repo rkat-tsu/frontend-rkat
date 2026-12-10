@@ -19,7 +19,12 @@ export default function Index({
     }
 }) {
     const handleYearChange = (e) => {
-        router.get('/monitoring', { tahun: e.target.value }, { preserveState: true });
+        router.get('/monitoring', { tahun: e.target.value }, {
+            only: ['data', 'selectedYear', 'stats'],
+            preserveState: true,
+            preserveScroll: true,
+            preserveUrl: true,
+        });
     };
 
     const handleExportExcel = () => {

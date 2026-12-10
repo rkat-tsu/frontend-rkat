@@ -18,12 +18,14 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
     const [selectedPath, setSelectedPath] = useState('');
     const [sortBy, setSortBy] = useState(filters?.sort_by || 'nama_unit');
     const [sortDirection, setSortDirection] = useState(filters?.sort_direction || 'asc');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [perPage, setPerPage] = useState(15);
 
     const applyFilters = (sb = sortBy, sd = sortDirection) => {
         router.get(
             route('unit.index'),
             { sort_by: sb, sort_direction: sd },
-            { preserveState: true, preserveScroll: true, replace: true }
+            { only: ['units'], preserveState: true, preserveUrl: true, preserveScroll: true, replace: true }
         );
     };
 
@@ -31,6 +33,7 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
         const newDirection = (sortBy === field && sortDirection === 'asc') ? 'desc' : 'asc';
         setSortBy(field);
         setSortDirection(newDirection);
+        setCurrentPage(1);
         applyFilters(field, newDirection);
     };
 
@@ -70,6 +73,8 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
         
         return matchesSearch && matchesTipe && matchesParent && matchesPath;
     });
+    const pageCount = Math.max(1, Math.ceil(filteredUnits.length / perPage));
+    const visibleUnits = filteredUnits.slice((currentPage - 1) * perPage, currentPage * perPage);
 
     const handleDelete = (id) => {
         toast.warning("Konfirmasi Hapus", {
@@ -119,7 +124,7 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
                                     type="text" 
                                     placeholder="Cari unit atau kode..." 
                                     value={searchTerm} 
-                                    onChange={e => setSearchTerm(e.target.value)} 
+                                    onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                                     className="pl-10 pr-11 h-11 block w-full bg-gray-50 border-gray-200 rounded-lg focus:border-yellow-500 focus:bg-white focus:ring-4 focus:ring-yellow-500/10 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400 transition-all"
                                 />
                                 {searchTerm && <button type="button" onClick={() => setSearchTerm('')} aria-label="Reset pencarian" title="Reset pencarian" className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-white"><X size={18} /></button>}
@@ -144,7 +149,7 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
                                 <div>
                                     <CustomSelect
                                         value={selectedTipe}
-                                        onChange={(e) => setSelectedTipe(e.target.value)}
+                                        onChange={(e) => { setSelectedTipe(e.target.value); setCurrentPage(1); }}
                                         options={tipeOptions}
                                         placeholder="Pilih Tipe Unit"
                                         className="h-11 w-full text-sm"
@@ -154,7 +159,7 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
                                 <div>
                                     <CustomSelect
                                         value={selectedParent}
-                                        onChange={(e) => setSelectedParent(e.target.value)}
+                                        onChange={(e) => { setSelectedParent(e.target.value); setCurrentPage(1); }}
                                         options={parentOptions}
                                         placeholder="Pilih Unit Induk"
                                         className="h-11 w-full text-sm"
@@ -164,7 +169,7 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
                                 <div>
                                     <CustomSelect
                                         value={selectedPath}
-                                        onChange={(e) => setSelectedPath(e.target.value)}
+                                        onChange={(e) => { setSelectedPath(e.target.value); setCurrentPage(1); }}
                                         options={pathOptions}
                                         placeholder="Pilih Alur Approval" 
                                         className="h-11 w-full text-sm"
@@ -238,8 +243,8 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {filteredUnits.length > 0 ? (
-                                        filteredUnits.map((unit) => (
+                                    {visibleUnits.length > 0 ? (
+                                        visibleUnits.map((unit) => (
                                             <tr key={unit.id_unit} className="bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                                                 <td className="w-[110px] min-w-[110px] px-3 py-4 border-b border-gray-300 dark:border-gray-700 font-medium text-gray-900 dark:text-white">
                                                     {unit.kode_unit}
@@ -289,6 +294,30 @@ export default function Index({ auth, units = [], users = [], allUnits = [], app
                                 </tbody>
                             </table>
                         </div>
+
+                        {filteredUnits.length > 0 && (
+                            <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
+                                    <div className="flex items-center gap-2">
+                                        <span>Tampilkan</span>
+                                        <div className="w-20">
+                                            <CustomSelect
+                                                value={String(perPage)}
+                                                onChange={(e) => { setPerPage(Number(e.target.value)); setCurrentPage(1); }}
+                                                options={[10, 15, 25, 50, 100].map(n => ({ value: String(n), label: String(n) }))}
+                                                className="h-8 text-xs py-1 px-2"
+                                            />
+                                        </div>
+                                    </div>
+                                    <span>Menampilkan {(currentPage - 1) * perPage + 1}–{Math.min(currentPage * perPage, filteredUnits.length)} dari {filteredUnits.length} unit</span>
+                                </div>
+                                <div className="flex gap-2">
+                                    <button type="button" disabled={currentPage <= 1} onClick={() => setCurrentPage(p => p - 1)} className="px-3 py-1 text-sm border rounded-md transition-colors bg-white text-gray-700 border-gray-300 hover:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600">« Previous</button>
+                                    {Array.from({ length: pageCount }, (_, i) => i + 1).map(page => <button type="button" key={page} onClick={() => setCurrentPage(page)} className={`px-3 py-1 text-sm border rounded-md transition-colors ${page === currentPage ? 'bg-yellow-500 text-white border-yellow-500' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600'}`}>{page}</button>)}
+                                    <button type="button" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(p => p + 1)} className="px-3 py-1 text-sm border rounded-md transition-colors bg-white text-gray-700 border-gray-300 hover:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600">Next »</button>
+                                </div>
+                            </div>
+                        )}
 
                     </div>
                 </div>

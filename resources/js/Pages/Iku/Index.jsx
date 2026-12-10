@@ -63,7 +63,12 @@ export default function Index({
 
     // Filter Year Change
     const handleYearChange = (newYear) => {
-        router.get(route('iku.index'), { tahun: newYear }, { preserveState: true, preserveScroll: true });
+        router.get(route('iku.index'), { tahun: newYear }, {
+            only: ['ikus', 'selectedTahun'],
+            preserveState: true,
+            preserveScroll: true,
+            preserveUrl: true,
+        });
     };
 
     // Modal Create Handlers
